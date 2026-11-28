@@ -1,2 +1,2 @@
-# TvChannelsPTLogos
-Personalized Logos for TVChannels
+# LPRTVNLogos
+Personalized Logos for LPRTVN
