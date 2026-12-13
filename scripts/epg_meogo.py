@@ -30,7 +30,7 @@ except Exception:  # pragma: no cover
 # ============================================================
 # CONFIGURACAO
 # ============================================================
-NR_DAYS         = 7
+NR_DAYS         = 6
 OUTPUT_FILE     = "EPG/epg_vodafone.xml"
 REQUEST_TIMEOUT = 20
 

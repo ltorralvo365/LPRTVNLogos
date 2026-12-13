@@ -30,7 +30,7 @@ except Exception:  # pragma: no cover
 # ============================================================
 # CONFIGURACAO
 # ============================================================
-NR_DAYS         = 7
+NR_DAYS         = 6
 OUTPUT_FILE     = "epg/epg_meogo.xml"
 REQUEST_TIMEOUT = 20
 
