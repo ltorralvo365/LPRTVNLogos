@@ -31,6 +31,7 @@ except Exception:  # pragma: no cover
 # CONFIGURACAO
 # ============================================================
 NR_DAYS         = 6
+NR_DAYS_FORWARD = 5
 OUTPUT_FILE     = "EPG/epg_vodafone.xml"
 REQUEST_TIMEOUT = 20
 
@@ -296,7 +297,10 @@ def main():
 
     # ---------- 2. EPG por canal ----------
     today = datetime.now(tz)
-    days  = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(NR_DAYS, -1, -1)]
+    days  = [
+        (today + timedelta(days=i)).strftime("%Y-%m-%d")
+        for i in range(-NR_DAYS, NR_DAYS_FORWARD + 1)
+    ]
 
     total_programmes = 0
     errors = 0
