@@ -20,6 +20,14 @@ jobs:
       - name: Obter repositorio
         uses: actions/checkout@v4
 
+      - name: Obter playlists
+        uses: actions/checkout@v4
+        with:
+          repository: ltorralvo365/LPRTVN
+          ref: main
+          token: ${{ secrets.LPRTVN_REPO_TOKEN }}
+          path: playlist-source
+
       - name: Preparar Python
         uses: actions/setup-python@v5
         with:
@@ -31,22 +39,33 @@ jobs:
       - name: Extrair EPG e gerar GZ
         run: python scripts/epg_meogo.py
 
+      - name: Gerar EPG para canais adicionais
+        run: >-
+          python scripts/epg_18_other.py
+          --adult-playlist playlist-source/LPRTVN18.m3u
+          --main-playlist playlist-source/LPRTVN.m3u
+          --output EPG/epg_18_other.xml.gz
+
       - name: Verificar XMLTV e GZ
         run: |
           python - <<'PY'
           import gzip
           import xml.etree.ElementTree as ET
           from pathlib import Path
-          path = Path('EPG/epg_vodafone.xml.gz')
-          if not path.exists() or path.stat().st_size < 1000:
-              raise SystemExit('ERRO: ficheiro EPG GZ inexistente ou demasiado pequeno')
-          with gzip.open(path, 'rb') as f:
-              root = ET.parse(f).getroot()
-          channels = len(root.findall('channel'))
-          programmes = len(root.findall('programme'))
-          print(f'EPG: {channels} canais, {programmes} programas')
-          if channels < 50 or programmes < 1000:
-              raise SystemExit('ERRO: EPG incompleto; nao sera publicado')
+          checks = {
+              Path('EPG/epg_vodafone.xml.gz'): (50, 1000),
+              Path('EPG/epg_18_other.xml.gz'): (1, 1),
+          }
+          for path, (min_channels, min_programmes) in checks.items():
+              if not path.exists() or path.stat().st_size < 1000:
+                  raise SystemExit(f'ERRO: {path} inexistente ou demasiado pequeno')
+              with gzip.open(path, 'rb') as f:
+                  root = ET.parse(f).getroot()
+              channels = len(root.findall('channel'))
+              programmes = len(root.findall('programme'))
+              print(f'{path}: {channels} canais, {programmes} programas')
+              if channels < min_channels or programmes < min_programmes:
+                  raise SystemExit(f'ERRO: {path} incompleto; nao sera publicado')
           PY
 
       - name: Publicar GZ atualizado
@@ -54,17 +73,19 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           
-          tmp_epg="$(mktemp)"
-          cp EPG/epg_vodafone.xml.gz "$tmp_epg"
+          tmp_dir="$(mktemp -d)"
+          cp EPG/epg_vodafone.xml.gz "$tmp_dir/"
+          cp EPG/epg_18_other.xml.gz "$tmp_dir/"
           
           git fetch origin main
           git reset --hard origin/main
           
           mkdir -p EPG
-          cp "$tmp_epg" EPG/epg_vodafone.xml.gz
-          rm -f "$tmp_epg"
+          cp "$tmp_dir/epg_vodafone.xml.gz" EPG/
+          cp "$tmp_dir/epg_18_other.xml.gz" EPG/
+          rm -rf "$tmp_dir"
           
-          git add EPG/epg_vodafone.xml.gz
+          git add EPG/epg_vodafone.xml.gz EPG/epg_18_other.xml.gz
           if git diff --cached --quiet; then
             echo 'EPG sem alteracoes'
           else

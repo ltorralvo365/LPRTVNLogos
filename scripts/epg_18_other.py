@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 VODAFONE_HOST = "rr.cdn.vodafone.pt"
 PENTHOUSE_ID = "Penthouse.pt"
 TV2000_ID = "TV2000"
@@ -204,7 +204,7 @@ def main():
         "-o",
         "--output",
         type=Path,
-        default=ROOT / "Tools" / "CreateM3U" / "epg_adultos_tv2000.xml.gz",
+        default=ROOT / "EPG" / "epg_18_other.xml.gz",
         help="Ficheiro XMLTV.gz de saída.",
     )
     args = cli.parse_args()
