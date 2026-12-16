@@ -1,4 +1,4 @@
-name: Atualizar EPG Vodafone
+name: Atualizar EPG
 
 on:
   schedule:
@@ -20,14 +20,6 @@ jobs:
       - name: Obter repositorio
         uses: actions/checkout@v4
 
-      - name: Obter playlists
-        uses: actions/checkout@v4
-        with:
-          repository: ltorralvo365/LPRTVN
-          ref: main
-          token: ${{ secrets.LPRTVN_REPO_TOKEN }}
-          path: playlist-source
-
       - name: Preparar Python
         uses: actions/setup-python@v5
         with:
@@ -40,11 +32,7 @@ jobs:
         run: python scripts/epg_meogo.py
 
       - name: Gerar EPG para canais adicionais
-        run: >-
-          python scripts/epg_18_other.py
-          --adult-playlist playlist-source/LPRTVN18.m3u
-          --main-playlist playlist-source/LPRTVN.m3u
-          --output EPG/epg_18_other.xml.gz
+        run: python scripts/epg_18_other.py
 
       - name: Verificar XMLTV e GZ
         run: |
@@ -53,11 +41,11 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
           checks = {
-              Path('EPG/epg_vodafone.xml.gz'): (50, 1000),
-              Path('EPG/epg_18_other.xml.gz'): (1, 1),
+              Path('EPG/epg_vodafone.xml.gz'): (50, 1000, 1000),
+              Path('EPG/epg_18_other.xml.gz'): (1, 1, 100),
           }
-          for path, (min_channels, min_programmes) in checks.items():
-              if not path.exists() or path.stat().st_size < 1000:
+          for path, (min_channels, min_programmes, min_size) in checks.items():
+              if not path.exists() or path.stat().st_size < min_size:
                   raise SystemExit(f'ERRO: {path} inexistente ou demasiado pequeno')
               with gzip.open(path, 'rb') as f:
                   root = ET.parse(f).getroot()
@@ -83,7 +71,8 @@ jobs:
           mkdir -p EPG
           cp "$tmp_dir/epg_vodafone.xml.gz" EPG/
           cp "$tmp_dir/epg_18_other.xml.gz" EPG/
-          rm -rf "$tmp_dir"
+          rm -f "$tmp_dir/epg_vodafone.xml.gz" "$tmp_dir/epg_18_other.xml.gz"
+          rmdir "$tmp_dir"
           
           git add EPG/epg_vodafone.xml.gz EPG/epg_18_other.xml.gz
           if git diff --cached --quiet; then
